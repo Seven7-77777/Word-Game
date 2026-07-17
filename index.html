@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>单词记忆大挑战</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 10px; overflow-y: auto; overflow-x: hidden; }
+        .container { background: white; border-radius: 30px; padding: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); text-align: center; width: 100%; max-width: 500px; position: relative; max-height: 95vh; overflow-y: auto; }
+        .title { font-size: 24px; color: #11998e; text-shadow: 1px 1px 3px rgba(0,0,0,0.1); margin-bottom: 10px; }
+        .mode-selector { display: flex; justify-content: center; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+        .mode-btn { padding: 10px 18px; font-size: 14px; font-weight: 600; border: 2px solid #ddd; border-radius: 20px; cursor: pointer; transition: all 0.3s ease; background: white; color: #666; }
+        .mode-btn.active { background: linear-gradient(135deg, #11998e, #38ef7d); color: white; border-color: #11998e; }
+        .progress-section { margin-bottom: 15px; }
+        .progress-info { display: flex; justify-content: space-between; font-size: 14px; color: #666; margin-bottom: 8px; }
+        .level-badge { background: #ff6b6b; color: white; padding: 4px 12px; border-radius: 20px; font-size: 14px; font-weight: bold; }
+        .progress-bar { width: 100%; height: 15px; background: #eee; border-radius: 15px; overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1); }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #11998e, #38ef7d); width: 0%; transition: width 0.5s ease; border-radius: 15px; }
+        .stats-bar { display: flex; justify-content: space-around; background: #f8f9fa; border-radius: 12px; padding: 10px 0; margin-bottom: 15px; }
+        .stat-item { text-align: center; }
+        .stat-value { font-size: 24px; font-weight: bold; color: #11998e; }
+        .stat-label { font-size: 12px; color: #666; margin-top: 4px; }
+        .accuracy-badge { background: #28a745; color: white; padding: 4px 12px; border-radius: 20px; font-size: 14px; font-weight: bold; }
+        .accuracy-badge.medium { background: #ffc107; color: #333; }
+        .accuracy-badge.low { background: #dc3545; }
+        .question-area { background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%); border-radius: 20px; padding: 25px 15px; margin-bottom: 15px; position: relative; min-height: 140px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .word-display { font-size: 36px; font-weight: bold; color: #11998e; margin-bottom: 8px; letter-spacing: 1px; }
+        .word-hint { font-size: 14px; color: #888; font-style: italic; margin-bottom: 10px; }
+        .answer-buttons { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 15px; }
+        .answer-btn { padding: 16px 10px; font-size: 16px; font-weight: 600; border: 2px solid #ddd; border-radius: 12px; cursor: pointer; transition: all 0.3s ease; background: white; color: #333; word-break: break-word; min-height: 50px; display: flex; align-items: center; justify-content: center; }
+        .answer-btn:hover { border-color: #11998e; background: #e8f5e9; }
+        .answer-btn.correct { background: #28a745 !important; color: white !important; border-color: #28a745 !important; }
+        .answer-btn.wrong { background: #dc3545 !important; color: white !important; border-color: #dc3545 !important; }
+        .typing-area { width: 100%; margin-bottom: 15px; display: none; }
+        .typing-input { width: 100%; padding: 15px; font-size: 20px; font-weight: 600; text-align: center; border: 3px solid #ddd; border-radius: 12px; outline: none; transition: all 0.3s ease; text-transform: lowercase; }
+        .typing-input:focus { border-color: #11998e; }
+        .typing-input.correct { border-color: #28a745 !important; background: #d4edda !important; }
+        .typing-input.wrong { border-color: #dc3545 !important; background: #f8d7da !important; }
+        .typing-btn { padding: 12px 35px; font-size: 16px; font-weight: bold; background: linear-gradient(135deg, #11998e, #38ef7d); color: white; border: none; border-radius: 25px; cursor: pointer; margin-top: 10px; }
+        .blank-area { width: 100%; margin-bottom: 15px; display: none; }
+        .blank-word { font-size: 32px; font-weight: bold; color: #11998e; letter-spacing: 4px; margin-bottom: 15px; }
+        .blank-inputs { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+        .blank-input { width: 45px; height: 50px; font-size: 24px; font-weight: bold; text-align: center; border: 3px solid #ddd; border-radius: 8px; outline: none; text-transform: uppercase; }
+        .blank-input:focus { border-color: #11998e; }
+        .blank-input.correct { border-color: #28a745 !important; background: #d4edda !important; color: #28a745 !important; }
+        .blank-input.wrong { border-color: #dc3545 !important; background: #f8d7da !important; color: #dc3545 !important; }
+        .blank-btn { padding: 12px 35px; font-size: 16px; font-weight: bold; background: linear-gradient(135deg, #11998e, #38ef7d); color: white; border: none; border-radius: 25px; cursor: pointer; margin-top: 15px; }
+        .reset-btn, .notebook-btn { padding: 10px 20px; font-size: 14px; font-weight: bold; border-radius: 20px; cursor: pointer; transition: all 0.3s ease; margin: 0 5px; }
+        .reset-btn { background: #f8f9fa; color: #11998e; border: 2px solid #11998e; }
+        .reset-btn:hover { background: #11998e; color: white; }
+        .notebook-btn { background: linear-gradient(135deg, #ff6b6b, #ffa502); color: white; border: 2px solid #ff6b6b; }
+        .notebook-btn:hover { transform: scale(1.05); }
+        .feedback { font-size: 20px; font-weight: bold; min-height: 40px; margin-top: 10px; opacity: 0; transition: opacity 0.3s ease; display: flex; align-items: center; justify-content: center; }
+        .feedback.show { opacity: 1; }
+        .feedback.correct { color: #28a745; animation: bounce 0.5s ease; }
+        .feedback.wrong { color: #dc3545; }
+        .start-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; }
+        .start-title { font-size: 36px; color: white; text-shadow: 3px 3px 6px rgba(0,0,0,0.2); margin-bottom: 15px; animation: bounce 1s infinite; }
+        .start-subtitle { font-size: 16px; color: rgba(255,255,255,0.9); margin-bottom: 25px; }
+        .level-selector { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; margin-bottom: 30px; }
+        .level-btn { padding: 15px 25px; font-size: 18px; font-weight: bold; background: rgba(255,255,255,0.2); color: white; border: 3px solid white; border-radius: 20px; cursor: pointer; transition: all 0.3s ease; min-width: 80px; }
+        .level-btn.active { background: white; color: #11998e; }
+        .level-btn.locked { opacity: 0.5; cursor: not-allowed; }
+        .start-btn { padding: 20px 50px; font-size: 24px; font-weight: bold; background: white; color: #11998e; border: none; border-radius: 50px; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,0.2); transition: all 0.3s ease; }
+        .start-btn:hover { transform: scale(1.08); }
+        .game-over-screen, .notebook-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 100; }
+        .game-over-content, .notebook-content { background: white; border-radius: 30px; padding: 30px; text-align: center; max-width: 420px; width: 90%; max-height: 90vh; overflow-y: auto; }
+        .game-over-title, .notebook-title { font-size: 32px; color: #11998e; margin-bottom: 15px; }
+        .game-over-stats { display: flex; justify-content: space-around; margin-bottom: 20px; }
+        .game-over-stat { text-align: center; }
+        .game-over-stat-value { font-size: 28px; font-weight: bold; color: #11998e; }
+        .game-over-stat-label { font-size: 14px; color: #666; }
+        .final-accuracy { font-size: 20px; margin-bottom: 20px; }
+        .restart-btn { padding: 15px 35px; font-size: 18px; font-weight: bold; background: linear-gradient(135deg, #11998e, #38ef7d); color: white; border: none; border-radius: 30px; cursor: pointer; margin-right: 10px; }
+        .next-level-btn { padding: 15px 35px; font-size: 18px; font-weight: bold; background: linear-gradient(135deg, #ff6b6b, #ffa502); color: white; border: none; border-radius: 30px; cursor: pointer; }
+        .back-btn { padding: 15px 35px; font-size: 18px; font-weight: bold; background: #f8f9fa; color: #11998e; border: 2px solid #11998e; border-radius: 30px; cursor: pointer; }
+        .mistakes-list { max-height: 300px; overflow-y: auto; margin-bottom: 20px; text-align: left; }
+        .mistake-item { display: flex; justify-content: space-between; padding: 10px 15px; background: #f8f9fa; border-radius: 10px; margin-bottom: 8px; font-size: 15px; }
+        .mistake-word { font-weight: bold; color: #dc3545; }
+        .mistake-meaning { color: #333; }
+        .empty-notebook { font-size: 16px; color: #666; padding: 30px; }
+        .practice-mistakes-btn { padding: 15px 35px; font-size: 18px; font-weight: bold; background: linear-gradient(135deg, #ff6b6b, #ffa502); color: white; border: none; border-radius: 30px; cursor: pointer; margin-top: 15px; }
+        .expand-info { background: #fff3cd; border-radius: 10px; padding: 15px; margin-top: 10px; text-align: left; font-size: 14px; color: #856404; display: none; }
+        .expand-info.show { display: block; }
+        .expand-title { font-weight: bold; margin-bottom: 5px; }
+        @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        .confetti { position: absolute; width: 10px; height: 10px; background-color: #ffd700; animation: fall linear forwards; opacity: 0; }
+        @keyframes fall { 0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(360deg); opacity: 0; } }
+        @media (max-width: 480px) {
+            .container { padding: 12px; margin: 5px; max-height: 98vh; }
+            .title { font-size: 18px; margin-bottom: 8px; }
+            .word-display { font-size: 28px; margin-bottom: 6px; }
+            .word-hint { font-size: 12px; }
+            .answer-btn { padding: 12px 8px; font-size: 14px; min-height: 45px; }
+            .answer-buttons { gap: 8px; margin-bottom: 10px; }
+            .question-area { padding: 15px 10px; min-height: 100px; margin-bottom: 10px; }
+            .stats-bar { padding: 8px 0; margin-bottom: 10px; }
+            .stat-value { font-size: 20px; }
+            .stat-label { font-size: 11px; }
+            .progress-info { font-size: 12px; }
+            .progress-bar { height: 12px; }
+            .feedback { font-size: 16px; min-height: 30px; margin-top: 8px; }
+            .start-title { font-size: 28px; }
+            .level-btn { padding: 12px 20px; font-size: 16px; min-width: 70px; }
+            .blank-input { width: 35px; height: 40px; font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="start-screen" id="startScreen">
+        <div class="start-title">📚 单词记忆大挑战 📚</div>
+        <div class="start-subtitle">边玩边学，轻松记住单词！</div>
+        <div class="level-selector" id="levelSelector">
+            <button class="level-btn active" onclick="selectLevel(1)">第1关</button>
+            <button class="level-btn" onclick="selectLevel(2)">第2关</button>
+            <button class="level-btn" onclick="selectLevel(3)">第3关</button>
+            <button class="level-btn" onclick="selectLevel(4)">第4关</button>
+            <button class="level-btn" onclick="selectLevel(5)">第5关</button>
+            <button class="level-btn" onclick="selectLevel(6)">第6关</button>
+        </div>
+        <button class="start-btn" onclick="startGame()">开始挑战</button>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <div class="title">📚 单词记忆大挑战</div>
+            <div class="level-badge" id="levelBadge">第1关</div>
+            <div class="mode-selector">
+                <button class="mode-btn active" onclick="switchMode('choice')">选择题</button>
+                <button class="mode-btn" onclick="switchMode('typing')">拼写题</button>
+                <button class="mode-btn" onclick="switchMode('blank')">填字母</button>
+                <button class="mode-btn" onclick="switchMode('expand')">拓展题</button>
+            </div>
+            <div class="progress-section">
+                <div class="progress-info">
+                    <span>进度: <span id="questionCount">1</span>/<span id="totalQuestions">50</span></span>
+                    <span id="accuracyDisplay">正确率: 0%</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+            </div>
+            <div class="stats-bar">
+                <div class="stat-item"><div class="stat-value" id="correctCount">0</div><div class="stat-label">正确</div></div>
+                <div class="stat-item"><div class="stat-value" id="wrongCount">0</div><div class="stat-label">错误</div></div>
+                <div class="stat-item"><div class="stat-value"><span class="accuracy-badge" id="accuracyBadge">0%</span></div><div class="stat-label">正确率</div></div>
+            </div>
+            <div style="text-align: center; margin-bottom: 15px;">
+                <button class="reset-btn" onclick="restartGame()">🔄 重新开始</button>
+                <button class="notebook-btn" onclick="showNotebook()">📖 错题本</button>
+            </div>
+        </div>
+
+        <div class="question-area" id="questionArea">
+            <div class="word-display" id="wordDisplay">APPLE</div>
+            <div class="word-hint" id="wordHint">点击正确的中文意思</div>
+        </div>
+
+        <div class="answer-buttons" id="answerButtons">
+            <button class="answer-btn">苹果</button><button class="answer-btn">香蕉</button><button class="answer-btn">橙子</button><button class="answer-btn">葡萄</button>
+        </div>
+
+        <div class="typing-area" id="typingArea">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <input type="text" class="typing-input" id="typingInput" placeholder="输入英文单词..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+                <button class="voice-btn" id="typingVoiceBtn" style="width: 45px; height: 45px; border-radius: 50%; background: linear-gradient(135deg, #FF6B6B, #FF8E53); border: none; color: white; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(255,107,107,0.4); user-select: none; -webkit-user-select: none;" ontouchstart="event.preventDefault(); startVoiceInput('typing')" onmousedown="startVoiceInput('typing')" ontouchend="stopVoiceInput()" onmouseup="stopVoiceInput()" onmouseleave="stopVoiceInput()">🎤</button>
+            </div>
+            <button class="typing-btn" onclick="checkTypingAnswer()">确认答案</button>
+        </div>
+
+        <div class="blank-area" id="blankArea">
+            <div class="blank-word" id="blankWord">A _ P _ E</div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div class="blank-inputs" id="blankInputs"></div>
+                <button class="voice-btn" id="blankVoiceBtn" style="width: 45px; height: 45px; border-radius: 50%; background: linear-gradient(135deg, #FF6B6B, #FF8E53); border: none; color: white; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(255,107,107,0.4); user-select: none; -webkit-user-select: none;" ontouchstart="event.preventDefault(); startVoiceInput('blank')" onmousedown="startVoiceInput('blank')" ontouchend="stopVoiceInput()" onmouseup="stopVoiceInput()" onmouseleave="stopVoiceInput()">🎤</button>
+            </div>
+            <button class="blank-btn" onclick="checkBlankAnswer()">确认答案</button>
+        </div>
+
+        <div class="expand-info" id="expandInfo"></div>
+        <div class="feedback" id="feedback"></div>
+        <div style="text-align: center; margin-top: 10px;">
+            <button class="back-btn" id="prevBtn" onclick="goToPrevious()" style="padding: 10px 25px; font-size: 14px; font-weight: bold; background: #f8f9fa; color: #11998e; border: 2px solid #11998e; border-radius: 20px; cursor: pointer; display: none;">
+                ← 上一题
+            </button>
+        </div>
+    </div>
+
+    <div class="game-over-screen" id="gameOverScreen">
+        <div class="game-over-content">
+            <div class="game-over-title">🎉 挑战完成！🎉</div>
+            <div class="game-over-stats">
+                <div class="game-over-stat"><div class="game-over-stat-value" id="finalCorrect">0</div><div class="game-over-stat-label">正确</div></div>
+                <div class="game-over-stat"><div class="game-over-stat-value" id="finalWrong">0</div><div class="game-over-stat-label">错误</div></div>
+                <div class="game-over-stat"><div class="game-over-stat-value" id="finalAccuracy">0%</div><div class="game-over-stat-label">正确率</div></div>
+            </div>
+            <div class="final-accuracy" id="finalMessage"></div>
+            <button class="restart-btn" onclick="restartGame()">再玩一次</button>
+            <button class="next-level-btn" id="nextLevelBtn" onclick="nextLevel()">下一关</button>
+        </div>
+    </div>
+
+    <div class="notebook-screen" id="notebookScreen">
+        <div class="notebook-content">
+            <div class="notebook-title">📖 我的错题本</div>
+            <div class="mistakes-list" id="notebookList">
+                <div class="empty-notebook">还没有错题，继续加油！💪</div>
+            </div>
+            <button class="back-btn" onclick="hideNotebook()">返回</button>
+            <button class="practice-mistakes-btn" id="practiceMistakesBtn" onclick="practiceMistakes()">练习错题</button>
+        </div>
+    </div>
+
+    <script>
+        const allWords = [
+            {"word":"oh","meaning":"哦，啊","expand":"感叹词，表达惊讶或注意"},
+            {"word":"master","meaning":"主人；大师；年级","expand":"还可以表示'掌握'，如 master English"},
+            {"word":"grade","meaning":"年级","expand":"还可以表示'分数'，如 get good grades"},
+            {"word":"student","meaning":"学生","expand":"相关词：teacher 老师，classroom 教室"},
+            {"word":"reading","meaning":"阅读","expand":"动词形式是 read，注意发音不同"},
+            {"word":"classmate","meaning":"同班同学","expand":"合成词：class + mate"},
+            {"word":"slim","meaning":"苗条的","expand":"反义词：fat 胖的"},
+            {"word":"classroom","meaning":"教室","expand":"合成词：class + room"},
+            {"word":"dancing","meaning":"跳舞，舞蹈","expand":"动词形式是 dance"},
+            {"word":"swimming","meaning":"游泳","expand":"动词形式是 swim"},
+            {"word":"age","meaning":"年龄","expand":"常用搭配：at the age of..."},
+            {"word":"cute","meaning":"可爱的；讨人喜欢的","expand":"近义词：lovely, adorable"},
+            {"word":"hobby","meaning":"业余爱好","expand":"常用搭配：have a hobby"},
+            {"word":"glad","meaning":"高兴的","expand":"近义词：happy, pleased"},
+            {"word":"everyone","meaning":"每人，人人","expand":"= everybody"},
+            {"word":"glasses","meaning":"眼镜","expand":"单数形式是 glass（玻璃）"},
+            {"word":"member","meaning":"成员","expand":"常用搭配：a member of..."},
+            {"word":"club","meaning":"俱乐部","expand":"常用搭配：join a club"},
+            {"word":"free","meaning":"空闲的","expand":"还可以表示'免费的'"},
+            {"word":"hope","meaning":"希望","expand":"常用搭配：hope to do"},
+            {"word":"dream","meaning":"梦想；梦","expand":"常用搭配：dream of..."},
+            {"word":"true","meaning":"真的，真实的","expand":"反义词：false"},
+            {"word":"drawing","meaning":"画画","expand":"动词形式是 draw"},
+            {"word":"weekend","meaning":"周末","expand":"= Saturday + Sunday"},
+            {"word":"shop","meaning":"购物","expand":"还可以表示'商店'"},
+            {"word":"else","meaning":"另外；其他","expand":"常用搭配：what else"},
+            {"word":"fun","meaning":"享乐，乐趣；有趣的事","expand":"常用搭配：have fun"},
+            {"word":"team","meaning":"队；组","expand":"常用搭配：a football team"},
+            {"word":"match","meaning":"比赛，竞赛","expand":"还可以表示'匹配'"},
+            {"word":"hero","meaning":"偶像；英雄","expand":"复数形式是 heroes"},
+            {"word":"walking","meaning":"散步，步行","expand":"动词形式是 walk"},
+            {"word":"really","meaning":"的确，确实","expand":"副词，修饰形容词或动词"},
+            {"word":"bowl","meaning":"碗，盆","expand":"常用搭配：a bowl of rice"},
+            {"word":"time","meaning":"次，回","expand":"还可以表示'时间'"},
+            {"word":"tennis","meaning":"网球","expand":"常用搭配：play tennis"},
+            {"word":"volleyball","meaning":"排球","expand":"常用搭配：play volleyball"},
+            {"word":"enjoy","meaning":"享受……的乐趣","expand":"常用搭配：enjoy doing"},
+            {"word":"player","meaning":"运动员","expand":"还可以表示'播放器'"},
+            {"word":"which","meaning":"哪一个","expand":"疑问词，用于选择"},
+            {"word":"best","meaning":"最，最好地","expand":"good 的最高级"},
+            {"word":"so","meaning":"因此，所以","expand":"连词，连接因果关系"},
+            {"word":"biology","meaning":"生物","expand":"学科名称，bio- 表示生命"},
+            {"word":"geography","meaning":"地理","expand":"学科名称，geo- 表示地球"},
+            {"word":"history","meaning":"历史","expand":"学科名称"},
+            {"word":"date","meaning":"日期","expand":"还可以表示'约会'"},
+            {"word":"meeting","meaning":"会议；集会","expand":"常用搭配：have a meeting"},
+            {"word":"gate","meaning":"大门","expand":"常用搭配：school gate"},
+            {"word":"wake","meaning":"醒来，唤醒","expand":"常用搭配：wake up"},
+            {"word":"hill","meaning":"小山","expand":"近义词：mountain 山"},
+            {"word":"seldom","meaning":"很少，不常","expand":"反义词：often"},
+            {"word":"need","meaning":"需要","expand":"常用搭配：need to do"},
+            {"word":"rest","meaning":"休息","expand":"常用搭配：have a rest"},
+            {"word":"just","meaning":"只是，仅仅","expand":"副词，表示强调"},
+            {"word":"activity","meaning":"活动","expand":"形容词形式是 active"},
+            {"word":"homework","meaning":"家庭作业","expand":"合成词：home + work"},
+            {"word":"usually","meaning":"通常","expand":"频度副词"},
+            {"word":"never","meaning":"从不，绝不","expand":"频度副词"},
+            {"word":"start","meaning":"开始，着手","expand":"近义词：begin"},
+            {"word":"quarter","meaning":"一刻钟","expand":"15分钟"},
+            {"word":"past","meaning":"晚于","expand":"常用搭配：ten past six"},
+            {"word":"first","meaning":"首先","expand":"序数词，one 的序数形式"},
+            {"word":"chat","meaning":"聊天，闲聊","expand":"常用搭配：chat with..."},
+            {"word":"each","meaning":"每个，各自","expand":"常用搭配：each other"},
+            {"word":"other","meaning":"另外，其他","expand":"常用搭配：some... others..."},
+            {"word":"practise","meaning":"练习，训练","expand":"动词，名词形式是 practice"},
+            {"word":"wish","meaning":"希望，祝愿","expand":"常用搭配：wish you luck"},
+            {"word":"life","meaning":"生活，生命","expand":"复数形式是 lives"},
+            {"word":"luck","meaning":"运气，幸运","expand":"常用搭配：good luck"},
+            {"word":"museum","meaning":"博物馆","expand":"常用搭配：visit a museum"},
+            {"word":"twice","meaning":"两次","expand":"常用搭配：twice a week"},
+            {"word":"picnic","meaning":"野餐","expand":"常用搭配：have a picnic"},
+            {"word":"once","meaning":"一次","expand":"常用搭配：once a day"},
+            {"word":"dislike","meaning":"不喜欢，讨厌","expand":"反义词：like"},
+            {"word":"ready","meaning":"准备好的","expand":"常用搭配：get ready"},
+            {"word":"learn","meaning":"学习，学会","expand":"常用搭配：learn to do"},
+            {"word":"world","meaning":"世界","expand":"常用搭配：all over the world"},
+            {"word":"celebrate","meaning":"庆祝，庆贺","expand":"常用搭配：celebrate Christmas"},
+            {"word":"guess","meaning":"猜，猜测","expand":"常用搭配：guess what"},
+            {"word":"dress","meaning":"穿，穿衣","expand":"常用搭配：dress up"},
+            {"word":"Christmas","meaning":"圣诞节","expand":"12月25日"},
+            {"word":"festival","meaning":"节日","expand":"常用搭配：Spring Festival"},
+            {"word":"because","meaning":"因为","expand":"连词，回答 why"},
+            {"word":"present","meaning":"礼物","expand":"还可以表示'现在'"},
+            {"word":"together","meaning":"一起，共同","expand":"常用搭配：get together"},
+            {"word":"full","meaning":"圆的，满的","expand":"反义词：empty"},
+            {"word":"mask","meaning":"面具，面罩","expand":"常用搭配：Halloween mask"},
+            {"word":"paint","meaning":"用颜料涂","expand":"名词形式是 painting"},
+            {"word":"pumpkin","meaning":"南瓜","expand":"万圣节常用"},
+            {"word":"lantern","meaning":"灯笼，提灯","expand":"常用搭配：lantern show"},
+            {"word":"inside","meaning":"在里面","expand":"反义词：outside"},
+            {"word":"knock","meaning":"敲，击","expand":"常用搭配：knock on the door"},
+            {"word":"shout","meaning":"大声说，叫，嚷","expand":"常用搭配：shout at..."},
+            {"word":"trick","meaning":"诡计，把戏","expand":"常用搭配：trick or treat"},
+            {"word":"if","meaning":"如果","expand":"条件状语从句"},
+            {"word":"treat","meaning":"招待","expand":"常用搭配：trick or treat"},
+            {"word":"special","meaning":"特别的，特殊的","expand":"近义词：particular"},
+            {"word":"question","meaning":"问题","expand":"常用搭配：ask a question"},
+            {"word":"dumpling","meaning":"饺子，汤团","expand":"中国传统食品"},
+            {"word":"grandparent","meaning":"祖父（母）","expand":"合成词：grand + parent"},
+            {"word":"thing","meaning":"东西，物品","expand":"常用搭配：a good thing"},
+            {"word":"lion","meaning":"狮子","expand":"常用搭配：lion dance"},
+            {"word":"firework","meaning":"烟火，烟花","expand":"常用搭配：set off fireworks"},
+            {"word":"radio","meaning":"无线电，收音机","expand":"常用搭配：listen to the radio"},
+            {"word":"show","meaning":"演出，秀","expand":"常用搭配：fashion show"},
+            {"word":"seem","meaning":"似乎，好像","expand":"常用搭配：seem to be"},
+            {"word":"different","meaning":"不同的","expand":"反义词：same"},
+            {"word":"around","meaning":"到处，周围","expand":"常用搭配：look around"},
+            {"word":"important","meaning":"重要的","expand":"反义词：unimportant"},
+            {"word":"most","meaning":"大多数，大部分","expand":"many 的最高级"},
+            {"word":"packet","meaning":"小包；（一）包","expand":"常用搭配：a packet of"},
+            {"word":"lifestyle","meaning":"生活方式","expand":"合成词：life + style"},
+            {"word":"noon","meaning":"正午","expand":"12点整"},
+            {"word":"hamburger","meaning":"汉堡包","expand":"西式快餐"},
+            {"word":"keep","meaning":"保持","expand":"常用搭配：keep healthy"},
+            {"word":"lemon","meaning":"柠檬","expand":"黄色水果，酸味"},
+            {"word":"watermelon","meaning":"西瓜","expand":"夏天常见水果"},
+            {"word":"chocolate","meaning":"巧克力","expand":"甜食"},
+            {"word":"beef","meaning":"牛肉","expand":"肉类"},
+            {"word":"carrot","meaning":"胡萝卜","expand":"蔬菜"},
+            {"word":"pork","meaning":"猪肉","expand":"肉类"},
+            {"word":"sweet","meaning":"糖果；甜点","expand":"还可以表示'甜的'"},
+            {"word":"meat","meaning":"肉","expand":"总称，包括 beef, pork 等"},
+            {"word":"snack","meaning":"小吃，零食","expand":"常用搭配：snack bar"},
+            {"word":"health","meaning":"健康","expand":"形容词形式是 healthy"},
+            {"word":"fit","meaning":"适合，合身","expand":"常用搭配：keep fit"},
+            {"word":"expensive","meaning":"昂贵的","expand":"反义词：cheap"},
+            {"word":"price","meaning":"价格，价钱","expand":"常用搭配：low price"},
+            {"word":"large","meaning":"大的，大号的","expand":"反义词：small"},
+            {"word":"note","meaning":"笔记；便条","expand":"常用搭配：take notes"},
+            {"word":"restaurant","meaning":"餐馆","expand":"常用搭配：eat in a restaurant"},
+            {"word":"smart","meaning":"聪明的；时髦的","expand":"近义词：clever"},
+            {"word":"cool","meaning":"酷的，绝妙的","expand":"口语中常用"},
+            {"word":"cotton","meaning":"棉，棉花","expand":"材质名称"},
+            {"word":"scarf","meaning":"围巾","expand":"复数形式是 scarves"},
+            {"word":"both","meaning":"两个都","expand":"常用搭配：both... and..."},
+            {"word":"jeans","meaning":"牛仔裤","expand":"常用服装"},
+            {"word":"silk","meaning":"丝，丝绸","expand":"材质名称"},
+            {"word":"wool","meaning":"羊毛","expand":"材质名称"},
+            {"word":"boot","meaning":"靴子","expand":"鞋类"},
+            {"word":"wait","meaning":"等候","expand":"常用搭配：wait for"},
+            {"word":"look","meaning":"寻找","expand":"常用搭配：look for"},
+            {"word":"lie","meaning":"躺，平躺","expand":"过去式是 lay"},
+            {"word":"glove","meaning":"手套","expand":"常用搭配：a pair of gloves"},
+            {"word":"leather","meaning":"皮革","expand":"材质名称"},
+            {"word":"soft","meaning":"柔软的","expand":"反义词：hard"},
+            {"word":"smooth","meaning":"光滑的","expand":"反义词：rough"},
+            {"word":"lovely","meaning":"可爱的，美丽的","expand":"近义词：beautiful"},
+            {"word":"hat","meaning":"帽子","expand":"戴在头上"},
+            {"word":"jacket","meaning":"夹克","expand":"外套"},
+            {"word":"feature","meaning":"特征","expand":"常用搭配：main feature"},
+            {"word":"dark","meaning":"黑暗的，深色的","expand":"反义词：light"},
+            {"word":"material","meaning":"材料","expand":"常用搭配：raw material"},
+            {"word":"design","meaning":"设计，构思","expand":"动词形式也是 design"},
+            {"word":"model","meaning":"模型","expand":"还可以表示'模特'"},
+            {"word":"include","meaning":"包括","expand":"常用搭配：include sth"},
+            {"word":"fashion","meaning":"时尚，流行","expand":"常用搭配：fashion show"},
+            {"word":"spend","meaning":"花费","expand":"常用搭配：spend time/money"},
+            {"word":"lazy","meaning":"懒惰的","expand":"反义词：hardworking"},
+            {"word":"blouse","meaning":"女式衬衫","expand":"女士服装"},
+            {"word":"tie","meaning":"领带","expand":"男士服装"},
+            {"word":"lady","meaning":"女士，夫人","expand":"礼貌称呼"},
+            {"word":"gentleman","meaning":"先生","expand":"礼貌称呼"},
+            {"word":"style","meaning":"风格，样式","expand":"常用搭配：in style"},
+            {"word":"trainer","meaning":"运动鞋","expand":"= sports shoes"},
+            {"word":"comfortable","meaning":"舒适的","expand":"反义词：uncomfortable"},
+            {"word":"popular","meaning":"流行的","expand":"常用搭配：be popular with"},
+            {"word":"purple","meaning":"紫色的","expand":"颜色"},
+            {"word":"grey","meaning":"灰色的","expand":"颜色"},
+            {"word":"front","meaning":"前面","expand":"反义词：back"},
+            {"word":"building","meaning":"建筑物，房子，楼房","expand":"常用搭配：tall building"},
+            {"word":"ground","meaning":"地面","expand":"常用搭配：ground floor"},
+            {"word":"bright","meaning":"明亮的","expand":"反义词：dark"},
+            {"word":"modern","meaning":"现代的，新式的","expand":"反义词：ancient"},
+            {"word":"hall","meaning":"礼堂，大厅","expand":"常用搭配：school hall"},
+            {"word":"diary","meaning":"日记","expand":"常用搭配：keep a diary"},
+            {"word":"wall","meaning":"墙","expand":"常用搭配：on the wall"},
+            {"word":"pardon","meaning":"请再说一遍","expand":"礼貌用语"},
+            {"word":"phone","meaning":"电话","expand":"常用搭配：answer the phone"},
+            {"word":"take","meaning":"需要……时间","expand":"常用搭配：It takes..."},
+            {"word":"away","meaning":"离开，远离","expand":"常用搭配：far away"},
+            {"word":"borrow","meaning":"借，借用","expand":"常用搭配：borrow from"},
+            {"word":"letter","meaning":"信","expand":"常用搭配：write a letter"},
+            {"word":"few","meaning":"不多的；一些","expand":"常用搭配：a few"}
+        ];
+
+        const expandQuestions = [
+            {"question":"'homework' 是什么意思？","options":["家庭作业","家务活","回家的路"],"answer":"家庭作业","word":"homework"},
+            {"question":"'swim' 的动名词形式是什么？","options":["swiming","swimming","swimmed"],"answer":"swimming","word":"swimming"},
+            {"question":"'happy' 的反义词是什么？","options":["sad","angry","tired"],"answer":"sad","word":"happy"},
+            {"question":"'beautiful' 的近义词是什么？","options":["ugly","lovely","dirty"],"answer":"lovely","word":"lovely"},
+            {"question":"'big' 的最高级是什么？","options":["bigger","biggest","more big"],"answer":"biggest","word":"big"},
+            {"question":"'I ___ a student.' 应该填什么？","options":["is","are","am"],"answer":"am","word":"be"},
+            {"question":"'he' 的宾格形式是什么？","options":["him","his","he"],"answer":"him","word":"he"},
+            {"question":"'book' 的复数形式是什么？","options":["bookes","books","book"],"answer":"books","word":"book"},
+            {"question":"'run' 的动名词形式是什么？","options":["runing","running","runned"],"answer":"running","word":"run"},
+            {"question":"'good' 的比较级是什么？","options":["gooder","better","best"],"answer":"better","word":"good"},
+            {"question":"'she' 的所有格是什么？","options":["her","she's","hers"],"answer":"her","word":"she"},
+            {"question":"'box' 的复数形式是什么？","options":["boxs","boxes","box"],"answer":"boxes","word":"box"},
+            {"question":"'watch' 的第三人称单数是什么？","options":["watchs","watches","watching"],"answer":"watches","word":"watch"},
+            {"question":"'do' 的过去式是什么？","options":["did","done","doing"],"answer":"did","word":"do"},
+            {"question":"'go' 的过去式是什么？","options":["goed","went","going"],"answer":"went","word":"go"},
+            {"question":"'eat' 的过去式是什么？","options":["eated","ate","eating"],"answer":"ate","word":"eat"},
+            {"question":"'see' 的过去式是什么？","options":["seed","saw","seen"],"answer":"saw","word":"see"},
+            {"question":"'buy' 的过去式是什么？","options":["bought","buyed","buying"],"answer":"bought","word":"buy"},
+            {"question":"'have' 的第三人称单数是什么？","options":["haves","has","having"],"answer":"has","word":"have"},
+            {"question":"'friend' 的形容词形式是什么？","options":["friendly","friendful","friendily"],"answer":"friendly","word":"friend"}
+        ];
+
+        const levels = [
+            {id:1, name:"入门篇", words:["oh","master","grade","student","reading","classmate","slim","classroom","dancing","swimming","age","cute","hobby","glad","everyone"], questions:20},
+            {id:2, name:"基础篇", words:["glasses","member","club","free","hope","dream","true","drawing","weekend","shop","else","fun","team","match","hero","walking","really","bowl"], questions:25},
+            {id:3, name:"进阶篇", words:["time","tennis","volleyball","enjoy","player","which","best","so","biology","geography","history","date","meeting","gate","wake","hill","seldom","need"], questions:30},
+            {id:4, name:"提高篇", words:["rest","just","activity","homework","usually","never","start","quarter","past","first","chat","each","other","practise","wish","life","luck","museum"], questions:35},
+            {id:5, name:"挑战篇", words:["twice","picnic","once","dislike","ready","learn","world","celebrate","guess","dress","Christmas","festival","because","present","together","full"], questions:40},
+            {id:6, name:"精英篇", words:["mask","paint","pumpkin","lantern","inside","knock","shout","trick","if","treat","special","question","dumpling","grandparent","thing","lion"], questions:50}
+        ];
+
+        let currentLevel = 1;
+        let currentMode = 'choice';
+        let wordQueue = [];
+        let currentWord = null;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let totalAttempts = 0;
+        let questionNumber = 0;
+        let mistakes = [];
+        let unlockedLevels = [1];
+        let questionHistory = [];
+        let historyIndex = -1;
+
+        const encouragementWords = ['Excellent!','Perfect!','Great job!','Well done!','Awesome!','Brilliant!','Superb!','Wonderful!','Amazing!','You rock!','Fantastic!','Outstanding!','Impressive!','Keep it up!'];
+        let audioCtx = null;
+
+        function initAudio() { try { if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if(audioCtx.state === 'suspended') audioCtx.resume(); } catch(e) { console.log('Audio init error:',e); } }
+        function playTone(f,d,t='sine') { initAudio(); if(!audioCtx) return; try { const o=audioCtx.createOscillator(),g=audioCtx.createGain(); o.type=t; o.frequency.setValueAtTime(f,audioCtx.currentTime); g.gain.setValueAtTime(0.3,audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.01,audioCtx.currentTime+d); o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+d); } catch(e) { console.log('Play tone error:',e); } }
+        function playCorrectSound() { [523.25,659.25,783.99,1046.50].forEach((n,i)=>setTimeout(()=>playTone(n,0.25),i*80)); }
+        function playWrongSound() { playTone(200,0.4,'sawtooth'); setTimeout(()=>playTone(150,0.4,'sawtooth'),150); }
+        function speak(t) { if('speechSynthesis' in window) try { const u=new SpeechSynthesisUtterance(t); u.lang='en-US'; u.rate=1.0; u.pitch=1.1; u.volume=1.0; window.speechSynthesis.speak(u); } catch(e) { console.log('Speak error:',e); } }
+        function speakChinese(t) { if('speechSynthesis' in window) try { const u=new SpeechSynthesisUtterance(t); u.lang='zh-CN'; u.rate=1.0; u.pitch=1.1; u.volume=1.0; window.speechSynthesis.speak(u); } catch(e) { console.log('Speak Chinese error:',e); } }
+
+        function createConfetti() { const c=['#ffd700','#ff6b6b','#4ecdc4','#ffe66d','#a8e6cf']; for(let i=0;i<40;i++) { const d=document.createElement('div'); d.className='confetti'; d.style.left=Math.random()*100+'vw'; d.style.backgroundColor=c[Math.floor(Math.random()*c.length)]; d.style.animationDuration=(Math.random()*2+1)+'s'; d.style.animationDelay=Math.random()*0.5+'s'; document.body.appendChild(d); setTimeout(()=>d.remove(),3000); } }
+        function shuffleArray(a) { const arr=[...a]; for(let i=arr.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+
+        function selectLevel(l) { currentLevel=l; document.querySelectorAll('.level-btn').forEach(x=>x.classList.remove('active')); event.target.classList.add('active'); }
+
+        function generateQuestion() {
+            if(wordQueue.length===0) { showGameOver(); return; }
+            const item=wordQueue.shift();
+            questionNumber++;
+            
+            let q;
+            if(item.type==='expand') {
+                currentWord={word:item.word, meaning:item.answer, expand:''};
+                q = item;
+            } else {
+                currentWord=item.word;
+                const qMode=item.mode || currentMode;
+                
+                if(qMode==='choice') {
+                    const w=allWords.filter(x=>x.meaning!==currentWord.meaning).map(x=>x.meaning);
+                    q = {word:currentWord, options:shuffleArray([currentWord.meaning,...shuffleArray(w).slice(0,3)])};
+                } else if(qMode==='typing') {
+                    q = {word:currentWord};
+                } else if(qMode==='blank') {
+                    const len=currentWord.word.length;
+                    const blankCount=Math.min(2, Math.floor(len/3));
+                    const blanks=[];
+                    while(blanks.length<blankCount) {
+                        const idx=Math.floor(Math.random()*len);
+                        if(!blanks.includes(idx)) blanks.push(idx);
+                    }
+                    q = {word:currentWord, blanks:blanks.sort((a,b)=>a-b)};
+                } else {
+                    const eq=shuffleArray(expandQuestions)[0];
+                    currentWord={word:eq.word, meaning:eq.answer, expand:''};
+                    q = {type:'expand', question:eq.question, options:eq.options, answer:eq.answer, word:eq.word};
+                }
+            }
+            return q;
+        }
+
+        function renderQuestion() {
+            const q=generateQuestion();
+            if(!q) return;
+            
+            questionHistory.push({
+                question: q,
+                word: {...currentWord},
+                questionNumber: questionNumber,
+                answered: false,
+                userAnswer: null,
+                isCorrect: null
+            });
+            historyIndex = questionHistory.length - 1;
+            
+            const prevBtn = document.getElementById('prevBtn');
+            if(questionHistory.length > 1) {
+                prevBtn.style.display = 'inline-block';
+            } else {
+                prevBtn.style.display = 'none';
+            }
+
+            const ab=document.getElementById('answerButtons'), ta=document.getElementById('typingArea'), ba=document.getElementById('blankArea');
+            ab.style.display='none'; ta.style.display='none'; ba.style.display='none';
+            document.getElementById('expandInfo').classList.remove('show');
+
+            if(q.type==='expand') {
+                ab.style.display='grid';
+                document.getElementById('wordDisplay').textContent=q.question;
+                document.getElementById('wordHint').textContent='选择正确答案';
+                document.querySelectorAll('.answer-btn').forEach((b,i)=>{b.textContent=q.options[i];b.onclick=()=>checkExpandAnswer(q.options[i],b,q);b.className='answer-btn';b.style.pointerEvents='auto';});
+            } else if(q.blanks) {
+                ba.style.display='block';
+                document.getElementById('wordDisplay').textContent=q.word.meaning;
+                let display='';
+                for(let i=0;i<q.word.word.length;i++) {
+                    display+=q.blanks.includes(i)?'_ ':q.word.word[i].toLowerCase()+' ';
+                }
+                document.getElementById('blankWord').textContent=display.trim();
+                document.getElementById('wordHint').textContent=`请填写缺失的 ${q.blanks.length} 个字母`;
+                speakChinese(q.word.meaning);
+                const inputs=document.getElementById('blankInputs');
+                inputs.innerHTML='';
+                q.blanks.forEach((idx,i)=>{
+                    const inp=document.createElement('input');
+                    inp.type='text';
+                    inp.className='blank-input';
+                    inp.maxLength=1;
+                    inp.dataset.index=idx;
+                    inp.dataset.answer=q.word.word[idx].toLowerCase();
+                    inp.autocomplete='off';
+                    inp.autocapitalize='off';
+                    inp.autocorrect='off';
+                    inp.spellcheck=false;
+                    inp.name='blank-input-'+i;
+                    inp.id='blank-input-'+i;
+                    inp.addEventListener('keydown', function(e) {
+                        if(e.key.length === 1 && /^[a-zA-Z]$/.test(e.key)) {
+                            e.preventDefault();
+                            this.value = e.key.toLowerCase();
+                            if(i < q.blanks.length - 1) {
+                                inputs.children[i+1].focus();
+                            }
+                        } else if(e.key === 'Backspace') {
+                            if(!this.value && i > 0) {
+                                e.preventDefault();
+                                inputs.children[i-1].value = '';
+                                inputs.children[i-1].focus();
+                            } else {
+                                this.value = '';
+                            }
+                        } else if(e.key === 'Delete') {
+                            e.preventDefault();
+                            this.value = '';
+                        } else if(e.key === 'ArrowLeft' && i > 0) {
+                            e.preventDefault();
+                            inputs.children[i-1].focus();
+                        } else if(e.key === 'ArrowRight' && i < q.blanks.length - 1) {
+                            e.preventDefault();
+                            inputs.children[i+1].focus();
+                        }
+                    });
+                    inputs.appendChild(inp);
+                });
+                inputs.children[0].focus();
+            } else if(q.options) {
+                ab.style.display='grid';
+                document.getElementById('wordDisplay').textContent=q.word.word.toLowerCase();
+                document.getElementById('wordHint').textContent='点击正确的中文意思';
+                speak(q.word.word);
+                document.querySelectorAll('.answer-btn').forEach((b,i)=>{b.textContent=q.options[i];b.onclick=()=>checkAnswer(q.options[i],b);b.className='answer-btn';b.style.pointerEvents='auto';});
+            } else {
+                ta.style.display='block';
+                document.getElementById('wordDisplay').textContent=q.word.meaning;
+                document.getElementById('wordHint').textContent='请输入对应的英文单词';
+                speakChinese(q.word.meaning);
+                const i=document.getElementById('typingInput'); i.value=''; i.className='typing-input'; i.style.pointerEvents='auto'; i.focus();
+            }
+
+            document.getElementById('feedback').classList.remove('show');
+            updateProgress();
+        }
+
+        function checkAnswer(m,b) {
+            initAudio();
+            document.querySelectorAll('.answer-btn').forEach(x=>x.style.pointerEvents='none');
+            totalAttempts++;
+            const c=m===currentWord.meaning;
+            const f=document.getElementById('feedback'); f.classList.add('show');
+
+            if(c) {
+                correctCount++;
+                b.classList.add('correct');
+                const e=encouragementWords[Math.floor(Math.random()*encouragementWords.length)];
+                f.textContent=e; f.className='feedback show correct';
+                if(correctCount % 5 === 0) {
+                    playCorrectSound(); speak(e);
+                    createConfetti();
+                }
+                showExpandInfo(currentWord);
+            } else {
+                wrongCount++;
+                if(!mistakes.find(x=>x.word===currentWord.word)) mistakes.push({...currentWord});
+                b.classList.add('wrong');
+                document.querySelectorAll('.answer-btn').forEach(x=>{if(x.textContent===currentWord.meaning)x.classList.add('correct');});
+                f.textContent=`正确答案: ${currentWord.meaning}`; f.className='feedback show wrong';
+                playWrongSound(); speakChinese(`正确答案是${currentWord.meaning}`);
+            }
+            if(historyIndex >= 0 && questionHistory[historyIndex]) {
+                questionHistory[historyIndex].answered = true;
+                questionHistory[historyIndex].userAnswer = m;
+                questionHistory[historyIndex].isCorrect = c;
+            }
+            updateStats();
+            setTimeout(renderQuestion,c?1000:1500);
+        }
+
+        function checkTypingAnswer() {
+            initAudio();
+            const i=document.getElementById('typingInput'), u=i.value.trim().toLowerCase();
+            i.style.pointerEvents='none';
+            totalAttempts++;
+            const c=isAnswerCorrect(u, currentWord);
+            const f=document.getElementById('feedback'); f.classList.add('show');
+
+            if(c) {
+                correctCount++;
+                i.classList.add('correct');
+                const e=encouragementWords[Math.floor(Math.random()*encouragementWords.length)];
+                f.textContent=e; f.className='feedback show correct';
+                if(correctCount % 5 === 0) {
+                    playCorrectSound(); speak(e);
+                    createConfetti();
+                }
+                speak(currentWord.word);
+                showExpandInfo(currentWord);
+            } else {
+                wrongCount++;
+                if(!mistakes.find(x=>x.word===currentWord.word)) mistakes.push({...currentWord});
+                i.classList.add('wrong');
+                f.textContent=`正确答案: ${currentWord.word.toLowerCase()}`; f.className='feedback show wrong';
+                playWrongSound(); speak(`Correct answer is ${currentWord.word.toLowerCase()}`);
+            }
+            if(historyIndex >= 0 && questionHistory[historyIndex]) {
+                questionHistory[historyIndex].answered = true;
+                questionHistory[historyIndex].userAnswer = u;
+                questionHistory[historyIndex].isCorrect = c;
+            }
+            updateStats();
+            setTimeout(renderQuestion,c?1000:1500);
+        }
+
+        function checkBlankAnswer() {
+            initAudio();
+            const inputs=document.querySelectorAll('.blank-input');
+            inputs.forEach(x=>x.style.pointerEvents='none');
+            totalAttempts++;
+            let allCorrect=true;
+            let userAnswer = '';
+            inputs.forEach(inp=>{
+                if(inp.value.toLowerCase()!==inp.dataset.answer) {
+                    inp.classList.add('wrong');
+                    allCorrect=false;
+                } else {
+                    inp.classList.add('correct');
+                }
+                userAnswer += inp.value.toLowerCase();
+            });
+
+            const f=document.getElementById('feedback'); f.classList.add('show');
+
+            if(allCorrect) {
+                correctCount++;
+                const e=encouragementWords[Math.floor(Math.random()*encouragementWords.length)];
+                f.textContent=e; f.className='feedback show correct';
+                if(correctCount % 5 === 0) {
+                    playCorrectSound(); speak(e);
+                    createConfetti();
+                }
+                speak(currentWord.word);
+                showExpandInfo(currentWord);
+            } else {
+                wrongCount++;
+                if(!mistakes.find(x=>x.word===currentWord.word)) mistakes.push({...currentWord});
+                f.textContent=`正确答案: ${currentWord.word.toLowerCase()}`; f.className='feedback show wrong';
+                playWrongSound(); speak(`Correct answer is ${currentWord.word.toLowerCase()}`);
+            }
+            if(historyIndex >= 0 && questionHistory[historyIndex]) {
+                questionHistory[historyIndex].answered = true;
+                questionHistory[historyIndex].userAnswer = userAnswer;
+                questionHistory[historyIndex].isCorrect = allCorrect;
+            }
+            updateStats();
+            setTimeout(renderQuestion,allCorrect?1000:1500);
+        }
+
+        function checkExpandAnswer(m,b,q) {
+            initAudio();
+            document.querySelectorAll('.answer-btn').forEach(x=>x.style.pointerEvents='none');
+            totalAttempts++;
+            const c=m===q.answer;
+            const f=document.getElementById('feedback'); f.classList.add('show');
+
+            if(c) {
+                correctCount++;
+                b.classList.add('correct');
+                const e=encouragementWords[Math.floor(Math.random()*encouragementWords.length)];
+                f.textContent=e; f.className='feedback show correct';
+                if(correctCount % 5 === 0) {
+                    playCorrectSound(); speak(e);
+                    createConfetti();
+                }
+            } else {
+                wrongCount++;
+                b.classList.add('wrong');
+                document.querySelectorAll('.answer-btn').forEach(x=>{if(x.textContent===q.answer)x.classList.add('correct');});
+                f.textContent=`正确答案: ${q.answer}`; f.className='feedback show wrong';
+                playWrongSound(); speakChinese(`正确答案是${q.answer}`);
+            }
+            if(historyIndex >= 0 && questionHistory[historyIndex]) {
+                questionHistory[historyIndex].answered = true;
+                questionHistory[historyIndex].userAnswer = m;
+                questionHistory[historyIndex].isCorrect = c;
+            }
+            updateStats();
+            setTimeout(renderQuestion,c?1000:1500);
+        }
+
+        function isAnswerCorrect(userAnswer, word) {
+            if(!userAnswer || !word) return false;
+            const answer = userAnswer.trim().toLowerCase();
+            const correct = word.word.trim().toLowerCase();
+            if(answer === correct) return true;
+            const synonyms = {
+                'oh':['oh'],
+                'student':['student','pupil'],
+                'teacher':['teacher'],
+                'happy':['happy','glad','pleased'],
+                'cute':['cute','lovely','adorable'],
+                'fun':['fun','funny'],
+                'like':['like','love','enjoy'],
+                'nice':['nice','good'],
+                'big':['big','large'],
+                'small':['small','little'],
+                'good':['good','fine','great'],
+                'bad':['bad','wrong'],
+                'many':['many','much'],
+                'beautiful':['beautiful','pretty','nice'],
+                'fast':['fast','quick'],
+                'slow':['slow'],
+                'easy':['easy','simple'],
+                'hard':['hard','difficult'],
+                'start':['start','begin'],
+                'end':['end','finish'],
+                'learn':['learn','study'],
+                'answer':['answer','reply'],
+                'question':['question','problem'],
+                'show':['show','display'],
+                'talk':['talk','speak','say'],
+                'look':['look','see','watch'],
+                'hear':['hear','listen'],
+                'think':['think','consider'],
+                'get':['get','obtain'],
+                'give':['give','offer'],
+                'make':['make','create'],
+                'take':['take','bring'],
+                'go':['go','leave'],
+                'come':['come','arrive'],
+                'buy':['buy','purchase'],
+                'sell':['sell','sale'],
+                'help':['help','assist'],
+                'try':['try','attempt'],
+                'want':['want','wish','hope'],
+                'need':['need','require'],
+                'know':['know','understand'],
+                'remember':['remember','recall'],
+                'forget':['forget'],
+                'can':['can','be able to'],
+                'must':['must','have to'],
+                'should':['should','ought to'],
+                'will':['will','shall'],
+                'would':['would'],
+                'may':['may','might','can'],
+                'very':['very','quite','rather'],
+                'too':['too','also'],
+                'just':['just','only','simply'],
+                'so':['so','therefore'],
+                'now':['now','right now'],
+                'then':['then','afterwards'],
+                'here':['here'],
+                'there':['there'],
+                'always':['always'],
+                'often':['often','frequently'],
+                'sometimes':['sometimes','occasionally'],
+                'never':['never'],
+                'early':['early'],
+                'late':['late'],
+                'today':['today'],
+                'tomorrow':['tomorrow'],
+                'yesterday':['yesterday'],
+                'morning':['morning'],
+                'afternoon':['afternoon'],
+                'evening':['evening'],
+                'night':['night'],
+                'today':['today'],
+                'week':['week'],
+                'month':['month'],
+                'year':['year'],
+                'holiday':['holiday','vacation'],
+                'present':['present','gift'],
+                'thing':['thing','item','object'],
+                'place':['place','location'],
+                'way':['way','method'],
+                'part':['part','section'],
+                'kind':['kind','type','sort'],
+                'example':['example','instance'],
+                'problem':['problem','question'],
+                'answer':['answer','reply','response'],
+                'idea':['idea','thought'],
+                'word':['word'],
+                'name':['name'],
+                'number':['number','figure'],
+                'time':['time'],
+                'day':['day'],
+                'week':['week'],
+                'month':['month'],
+                'year':['year'],
+                'hour':['hour'],
+                'minute':['minute'],
+                'second':['second'],
+                'morning':['morning'],
+                'afternoon':['afternoon'],
+                'evening':['evening'],
+                'night':['night'],
+                'today':['today'],
+                'tomorrow':['tomorrow'],
+                'yesterday':['yesterday'],
+                'now':['now'],
+                'then':['then'],
+                'soon':['soon'],
+                'later':['later'],
+                'before':['before'],
+                'after':['after'],
+                'about':['about','around'],
+                'above':['above','over'],
+                'below':['below','under'],
+                'between':['between'],
+                'behind':['behind'],
+                'beside':['beside','next to'],
+                'inside':['inside','within'],
+                'outside':['outside'],
+                'through':['through'],
+                'across':['across'],
+                'along':['along'],
+                'around':['around','round'],
+                'towards':['towards','toward'],
+                'from':['from'],
+                'to':['to'],
+                'for':['for'],
+                'with':['with'],
+                'without':['without'],
+                'by':['by'],
+                'on':['on'],
+                'in':['in'],
+                'at':['at'],
+                'of':['of'],
+                'and':['and'],
+                'but':['but','however'],
+                'or':['or'],
+                'because':['because','since'],
+                'so':['so','therefore'],
+                'if':['if'],
+                'when':['when'],
+                'while':['while'],
+                'though':['though','although'],
+                'even':['even'],
+                'also':['also','too','as well'],
+                'only':['only','just'],
+                'just':['just','simply'],
+                'very':['very','extremely'],
+                'quite':['quite','rather'],
+                'really':['really','truly'],
+                'always':['always'],
+                'never':['never'],
+                'often':['often','frequently'],
+                'sometimes':['sometimes'],
+                'usually':['usually','normally'],
+                'already':['already'],
+                'still':['still','yet'],
+                'yet':['yet'],
+                'just':['just'],
+                'again':['again','once more'],
+                'back':['back'],
+                'away':['away'],
+                'here':['here'],
+                'there':['there'],
+                'everywhere':['everywhere'],
+                'somewhere':['somewhere'],
+                'nowhere':['nowhere'],
+                'up':['up'],
+                'down':['down'],
+                'in':['in','inside'],
+                'out':['out','outside'],
+                'on':['on'],
+                'off':['off'],
+                'over':['over'],
+                'under':['under','below'],
+                'above':['above','over'],
+                'below':['below','under'],
+                'high':['high','tall'],
+                'low':['low','short'],
+                'long':['long'],
+                'short':['short','brief'],
+                'wide':['wide','broad'],
+                'narrow':['narrow'],
+                'deep':['deep'],
+                'shallow':['shallow'],
+                'thick':['thick'],
+                'thin':['thin','slim'],
+                'fat':['fat','heavy'],
+                'heavy':['heavy','weighty'],
+                'light':['light'],
+                'dark':['dark'],
+                'bright':['bright'],
+                'new':['new','fresh'],
+                'old':['old','ancient'],
+                'young':['young','youthful'],
+                'clean':['clean','tidy'],
+                'dirty':['dirty','messy'],
+                'dry':['dry'],
+                'wet':['wet'],
+                'hot':['hot','warm'],
+                'cold':['cold','cool'],
+                'warm':['warm','hot'],
+                'cool':['cool'],
+                'happy':['happy','glad','joyful'],
+                'sad':['sad','unhappy'],
+                'angry':['angry','mad'],
+                'tired':['tired','exhausted'],
+                'hungry':['hungry','starving'],
+                'thirsty':['thirsty'],
+                'busy':['busy'],
+                'free':['free','available'],
+                'easy':['easy','simple'],
+                'hard':['hard','difficult'],
+                'safe':['safe'],
+                'dangerous':['dangerous','unsafe'],
+                'important':['important','significant'],
+                'necessary':['necessary','essential','needed'],
+                'possible':['possible'],
+                'impossible':['impossible'],
+                'true':['true','real'],
+                'false':['false','wrong'],
+                'right':['right','correct'],
+                'wrong':['wrong','incorrect'],
+                'good':['good','nice','fine'],
+                'bad':['bad','poor','terrible'],
+                'great':['great','excellent','wonderful'],
+                'poor':['poor','bad'],
+                'rich':['rich','wealthy'],
+                'strong':['strong','powerful'],
+                'weak':['weak','feeble'],
+                'fast':['fast','quick','rapid'],
+                'slow':['slow'],
+                'early':['early'],
+                'late':['late'],
+                'open':['open'],
+                'closed':['closed','shut'],
+                'full':['full'],
+                'empty':['empty','vacant'],
+                'alive':['alive','living'],
+                'dead':['dead'],
+                'same':['same','identical'],
+                'different':['different','other'],
+                'many':['many','numerous'],
+                'few':['few'],
+                'much':['much','many'],
+                'little':['little','small'],
+                'all':['all','every'],
+                'some':['some'],
+                'any':['any'],
+                'every':['every','all'],
+                'each':['each','every'],
+                'both':['both'],
+                'either':['either'],
+                'neither':['neither'],
+                'no':['no'],
+                'yes':['yes'],
+                'not':['not'],
+                'never':['never'],
+                'maybe':['maybe','perhaps','possibly'],
+                'always':['always'],
+                'often':['often'],
+                'sometimes':['sometimes'],
+                'seldom':['seldom','rarely'],
+                'never':['never'],
+                'usually':['usually'],
+                'already':['already'],
+                'yet':['yet'],
+                'still':['still'],
+                'almost':['almost','nearly'],
+                'just':['just'],
+                'even':['even'],
+                'only':['only'],
+                'also':['also','too'],
+                'too':['too','also','as well'],
+                'either':['either'],
+                'neither':['neither'],
+                'so':['so','thus'],
+                'therefore':['therefore','so'],
+                'however':['however','but'],
+                'although':['although','though'],
+                'because':['because','since','as'],
+                'since':['since','because'],
+                'unless':['unless'],
+                'until':['until','till'],
+                'while':['while'],
+                'when':['when'],
+                'before':['before'],
+                'after':['after'],
+                'if':['if'],
+                'whether':['whether','if'],
+                'what':['what'],
+                'who':['who'],
+                'which':['which'],
+                'whose':['whose'],
+                'whom':['whom'],
+                'where':['where'],
+                'when':['when'],
+                'why':['why'],
+                'how':['how'],
+                'this':['this'],
+                'that':['that'],
+                'these':['these'],
+                'those':['those'],
+                'here':['here'],
+                'there':['there'],
+                'it':['it'],
+                'he':['he'],
+                'she':['she'],
+                'they':['they'],
+                'we':['we'],
+                'you':['you'],
+                'i':['i'],
+                'me':['me'],
+                'him':['him'],
+                'her':['her'],
+                'us':['us'],
+                'them':['them'],
+                'my':['my'],
+                'your':['your'],
+                'his':['his'],
+                'her':['her'],
+                'its':['its'],
+                'our':['our'],
+                'their':['their'],
+                'mine':['mine'],
+                'yours':['yours'],
+                'his':['his'],
+                'hers':['hers'],
+                'ours':['ours'],
+                'theirs':['theirs'],
+                'myself':['myself'],
+                'yourself':['yourself'],
+                'himself':['himself'],
+                'herself':['herself'],
+                'itself':['itself'],
+                'ourselves':['ourselves'],
+                'yourselves':['yourselves'],
+                'themselves':['themselves']
+            };
+            if(synonyms[correct]) {
+                return synonyms[correct].includes(answer);
+            }
+            return false;
+        }
+
+        function goToPrevious() {
+            if(historyIndex <= 0) return;
+            
+            historyIndex--;
+            const prevItem = questionHistory[historyIndex];
+            
+            if(!prevItem) return;
+            
+            currentWord = {...prevItem.word};
+            questionNumber = prevItem.questionNumber;
+            
+            const q = prevItem.question;
+            const ab=document.getElementById('answerButtons'), ta=document.getElementById('typingArea'), ba=document.getElementById('blankArea');
+            ab.style.display='none'; ta.style.display='none'; ba.style.display='none';
+            document.getElementById('expandInfo').classList.remove('show');
+
+            if(q.type==='expand') {
+                ab.style.display='grid';
+                document.getElementById('wordDisplay').textContent=q.question;
+                document.getElementById('wordHint').textContent='选择正确答案';
+                document.querySelectorAll('.answer-btn').forEach((b,i)=>{
+                    b.textContent=q.options[i];
+                    b.onclick=()=>checkExpandAnswer(q.options[i],b,q);
+                    b.className='answer-btn';
+                    b.style.pointerEvents='auto';
+                });
+            } else if(q.blanks) {
+                ba.style.display='block';
+                document.getElementById('wordDisplay').textContent=q.word.meaning;
+                let display='';
+                for(let i=0;i<q.word.word.length;i++) {
+                    display+=q.blanks.includes(i)?'_ ':q.word.word[i].toLowerCase()+' ';
+                }
+                document.getElementById('blankWord').textContent=display.trim();
+                document.getElementById('wordHint').textContent=`请填写缺失的 ${q.blanks.length} 个字母`;
+                const inputs=document.getElementById('blankInputs');
+                inputs.innerHTML='';
+                q.blanks.forEach((idx,i)=>{
+                    const inp=document.createElement('input');
+                    inp.type='text';
+                    inp.className='blank-input';
+                    inp.maxLength=1;
+                    inp.dataset.index=idx;
+                    inp.dataset.answer=q.word.word[idx].toLowerCase();
+                    inp.autocomplete='off';
+                    inp.autocapitalize='off';
+                    inp.autocorrect='off';
+                    inp.spellcheck=false;
+                    inp.name='blank-input-'+i;
+                    inp.id='blank-input-'+i;
+                    inp.addEventListener('keydown', function(e) {
+                        if(e.key.length === 1 && /^[a-zA-Z]$/.test(e.key)) {
+                            e.preventDefault();
+                            this.value = e.key.toLowerCase();
+                            if(i < q.blanks.length - 1) {
+                                inputs.children[i+1].focus();
+                            }
+                        } else if(e.key === 'Backspace') {
+                            if(!this.value && i > 0) {
+                                e.preventDefault();
+                                inputs.children[i-1].value = '';
+                                inputs.children[i-1].focus();
+                            } else {
+                                this.value = '';
+                            }
+                        } else if(e.key === 'Delete') {
+                            e.preventDefault();
+                            this.value = '';
+                        } else if(e.key === 'ArrowLeft' && i > 0) {
+                            e.preventDefault();
+                            inputs.children[i-1].focus();
+                        } else if(e.key === 'ArrowRight' && i < q.blanks.length - 1) {
+                            e.preventDefault();
+                            inputs.children[i+1].focus();
+                        }
+                    });
+                    inputs.appendChild(inp);
+                });
+                inputs.children[0].focus();
+            } else if(q.options) {
+                ab.style.display='grid';
+                document.getElementById('wordDisplay').textContent=q.word.word.toLowerCase();
+                document.getElementById('wordHint').textContent='点击正确的中文意思';
+                document.querySelectorAll('.answer-btn').forEach((b,i)=>{
+                    b.textContent=q.options[i];
+                    b.onclick=()=>checkAnswer(q.options[i],b);
+                    b.className='answer-btn';
+                    b.style.pointerEvents='auto';
+                });
+            } else {
+                ta.style.display='block';
+                document.getElementById('wordDisplay').textContent=q.word.meaning;
+                document.getElementById('wordHint').textContent='请输入对应的英文单词';
+                const i=document.getElementById('typingInput'); 
+                i.value=''; 
+                i.className='typing-input'; 
+                i.style.pointerEvents='auto'; 
+                i.focus();
+            }
+
+            const f=document.getElementById('feedback'); 
+            f.classList.remove('show');
+            
+            if(prevItem.answered) {
+                f.classList.add('show');
+                if(prevItem.isCorrect) {
+                    f.textContent=`✓ 你答对了：${prevItem.userAnswer}`; 
+                    f.className='feedback show correct';
+                } else {
+                    f.textContent=`✗ 你的答案：${prevItem.userAnswer} | 正确答案：${prevItem.word.word.toLowerCase()}`; 
+                    f.className='feedback show wrong';
+                }
+            }
+            
+            updateProgress();
+        }
+
+        function showExpandInfo(word) {
+            if(word.expand) {
+                const ei=document.getElementById('expandInfo');
+                ei.innerHTML=`<div class="expand-title">💡 小知识：</div>${word.expand}`;
+                ei.classList.add('show');
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('correctCount').textContent=correctCount;
+            document.getElementById('wrongCount').textContent=wrongCount;
+            const a=totalAttempts>0?Math.round((correctCount/totalAttempts)*100):0;
+            document.getElementById('accuracyDisplay').textContent=`正确率: ${a}%`;
+            const b=document.getElementById('accuracyBadge'); b.textContent=`${a}%`;
+            b.className='accuracy-badge';
+            if(a>=80)b.classList.add('high'); else if(a>=50)b.classList.add('medium'); else b.classList.add('low');
+        }
+
+        function updateProgress() {
+            document.getElementById('questionCount').textContent=questionNumber;
+            const total=parseInt(document.getElementById('totalQuestions').textContent) || 1;
+            document.getElementById('progressFill').style.width=(questionNumber/total*100)+'%';
+        }
+
+        function showGameOver() {
+            document.getElementById('gameOverScreen').style.display='flex';
+            document.getElementById('finalCorrect').textContent=correctCount;
+            document.getElementById('finalWrong').textContent=wrongCount;
+            const a=totalAttempts>0?Math.round((correctCount/totalAttempts)*100):0;
+            document.getElementById('finalAccuracy').textContent=`${a}%`;
+            const m=document.getElementById('finalMessage');
+
+            if(a>=90) {
+                m.innerHTML='<span style="color:#28a745;">🏆 太厉害了！完美通关！</span>';
+                speak('Excellent! You completed this level with flying colors!');
+                createConfetti();
+                if(currentLevel<6 && !unlockedLevels.includes(currentLevel+1)) {
+                    unlockedLevels.push(currentLevel+1);
+                }
+            } else if(a>=70) {
+                m.innerHTML='<span style="color:#28a745;">🌟 表现优秀！继续加油！</span>';
+                speak('Great job! Keep practicing!');
+            } else if(a>=50) {
+                m.innerHTML='<span style="color:#ffc107;">💪 还不错！再接再厉！</span>';
+                speak('Good effort! You can do better!');
+            } else {
+                m.innerHTML='<span style="color:#dc3545;">📖 别灰心，多练习就会更好！</span>';
+                speak('Don\'t give up, practice makes perfect!');
+            }
+
+            const nextBtn=document.getElementById('nextLevelBtn');
+            if(currentLevel<6 && unlockedLevels.includes(currentLevel+1)) {
+                nextBtn.style.display='inline-block';
+            } else {
+                nextBtn.style.display='none';
+            }
+        }
+
+        function nextLevel() {
+            currentLevel++;
+            document.getElementById('gameOverScreen').style.display='none';
+            startGame();
+        }
+
+        function showNotebook() {
+            document.getElementById('notebookScreen').style.display='flex';
+            const list=document.getElementById('notebookList');
+            const btn=document.getElementById('practiceMistakesBtn');
+
+            if(mistakes.length===0) {
+                list.innerHTML='<div class="empty-notebook">还没有错题，继续加油！💪</div>';
+                btn.style.display='none';
+            } else {
+                list.innerHTML='';
+                mistakes.forEach(x=>{
+                    const d=document.createElement('div');
+                    d.className='mistake-item';
+                    d.innerHTML=`<span class="mistake-word">${x.word.toLowerCase()}</span><span class="mistake-meaning">${x.meaning}</span>`;
+                    list.appendChild(d);
+                });
+                btn.style.display='inline-block';
+            }
+        }
+
+        function hideNotebook() {
+            document.getElementById('notebookScreen').style.display='none';
+        }
+
+        function practiceMistakes() {
+            if(mistakes.length===0) return;
+            document.getElementById('notebookScreen').style.display='none';
+            currentMode='choice';
+            wordQueue=shuffleArray(mistakes.map(x=>({word:x, mode:'choice'})));
+            questionNumber=0;
+            correctCount=0;
+            wrongCount=0;
+            totalAttempts=0;
+            document.getElementById('levelBadge').textContent='错题练习';
+            document.getElementById('totalQuestions').textContent=wordQueue.length;
+            updateStats();
+            updateProgress();
+            renderQuestion();
+        }
+
+        function switchMode(m) {
+            currentMode=m;
+            document.querySelectorAll('.mode-btn').forEach(x=>x.classList.remove('active'));
+            event.target.classList.add('active');
+            renderQuestion();
+        }
+
+        function startGame() {
+            initAudio();
+            requestMicrophonePermission();
+            document.getElementById('startScreen').style.display='none';
+            const level=levels[currentLevel-1];
+            document.getElementById('levelBadge').textContent=`第${currentLevel}关 ${level.name}`;
+            
+            let levelWords=allWords.filter(w=>level.words.includes(w.word));
+            let generatedQuestions=[];
+            
+            for(let i=0;i<level.questions;i++) {
+                const modes=['choice','typing','blank'];
+                const mode=modes[Math.floor(Math.random()*modes.length)];
+                const word=levelWords[Math.floor(Math.random()*levelWords.length)];
+                generatedQuestions.push({word:word, mode:mode});
+            }
+            
+            if(Math.random()>0.7) {
+                const eq=shuffleArray(expandQuestions)[0];
+                generatedQuestions.push({type:'expand', question:eq.question, options:eq.options, answer:eq.answer, word:eq.word});
+            }
+            
+            wordQueue=shuffleArray(generatedQuestions);
+            questionNumber=0;
+            correctCount=0;
+            wrongCount=0;
+            totalAttempts=0;
+            updateStats();
+            updateProgress();
+            renderQuestion();
+        }
+
+        function restartGame() {
+            document.getElementById('gameOverScreen').style.display='none';
+            document.getElementById('notebookScreen').style.display='none';
+            startGame();
+        }
+
+        document.getElementById('typingInput').addEventListener('keypress',e=>{if(e.key==='Enter')checkTypingAnswer();});
+        document.addEventListener('DOMContentLoaded',()=>{document.addEventListener('click',initAudio,{once:true});document.addEventListener('touchstart',initAudio,{once:true});});
+
+        let recognition = null;
+        let currentVoiceMode = '';
+        let isVoiceRecognizing = false;
+        let microphoneGranted = false;
+
+        function requestMicrophonePermission() {
+            if(microphoneGranted) return Promise.resolve(true);
+            return new Promise((resolve) => {
+                if ('mediaDevices' in navigator) {
+                    navigator.mediaDevices.getUserMedia({ audio: true })
+                        .then(() => {
+                            microphoneGranted = true;
+                            resolve(true);
+                        })
+                        .catch(() => {
+                            resolve(false);
+                        });
+                } else {
+                    resolve(false);
+                }
+            });
+        }
+
+        function startVoiceInput(mode) {
+            if(isVoiceRecognizing) return;
+            initAudio();
+            requestMicrophonePermission().then(() => {
+                currentVoiceMode = mode;
+                isVoiceRecognizing = true;
+                
+                if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                    recognition = new SpeechRecognition();
+                    recognition.lang = 'en-US';
+                    recognition.interimResults = true;
+                    recognition.maxAlternatives = 1;
+
+                    recognition.onstart = function() {
+                        const btn = document.getElementById(mode === 'typing' ? 'typingVoiceBtn' : 'blankVoiceBtn');
+                        if(btn) {
+                            btn.style.background = 'linear-gradient(135deg, #FF4757, #FF6B6B)';
+                            btn.style.transform = 'scale(1.1)';
+                            btn.textContent = '🎙️';
+                        }
+                        speak('Speak');
+                    };
+
+                    recognition.onresult = function(event) {
+                        let transcript = '';
+                        for (let i = event.resultIndex; i < event.results.length; ++i) {
+                            transcript += event.results[i][0].transcript;
+                        }
+                        transcript = transcript.trim().toLowerCase();
+
+                        if(transcript) {
+                            if (currentVoiceMode === 'typing') {
+                                const input = document.getElementById('typingInput');
+                                if(input) input.value = transcript;
+                            } else if (currentVoiceMode === 'blank') {
+                                const inputs = document.querySelectorAll('.blank-input');
+                                inputs.forEach((inp, idx) => {
+                                    if(idx < transcript.length) {
+                                        inp.value = transcript[idx].toLowerCase();
+                                    }
+                                });
+                            }
+                        }
+                    };
+
+                    recognition.onerror = function(event) {
+                        console.error('Speech recognition error', event.error);
+                        const errorMessages = {
+                            'no-speech': '',
+                            'audio-capture': '无法访问麦克风',
+                            'not-allowed': '麦克风权限被拒绝',
+                            'network': '网络异常',
+                            'service-not-allowed': '语音服务不可用',
+                            'bad-grammar': '',
+                            'language-not-supported': '不支持该语言'
+                        };
+                        const msg = errorMessages[event.error];
+                        if(msg) speakChinese(msg);
+                    };
+
+                    recognition.onend = function() {
+                        isVoiceRecognizing = false;
+                        const typingBtn = document.getElementById('typingVoiceBtn');
+                        const blankBtn = document.getElementById('blankVoiceBtn');
+                        if(typingBtn) {
+                            typingBtn.style.background = 'linear-gradient(135deg, #FF6B6B, #FF8E53)';
+                            typingBtn.style.transform = 'scale(1)';
+                            typingBtn.textContent = '🎤';
+                        }
+                        if(blankBtn) {
+                            blankBtn.style.background = 'linear-gradient(135deg, #FF6B6B, #FF8E53)';
+                            blankBtn.style.transform = 'scale(1)';
+                            blankBtn.textContent = '🎤';
+                        }
+                    };
+
+                    try {
+                        recognition.start();
+                    } catch(e) {
+                        console.error('Failed to start recognition:', e);
+                        speakChinese('无法启动语音识别');
+                        isVoiceRecognizing = false;
+                    }
+                } else {
+                    speakChinese('您的浏览器不支持语音输入');
+                    isVoiceRecognizing = false;
+                }
+            });
+        }
+
+        function stopVoiceInput() {
+            if (recognition && isVoiceRecognizing) {
+                try {
+                    recognition.stop();
+                } catch(e) {
+                    console.error('Failed to stop recognition:', e);
+                }
+                recognition = null;
+            }
+            isVoiceRecognizing = false;
+            const typingBtn = document.getElementById('typingVoiceBtn');
+            const blankBtn = document.getElementById('blankVoiceBtn');
+            if(typingBtn) {
+                typingBtn.style.background = 'linear-gradient(135deg, #FF6B6B, #FF8E53)';
+                typingBtn.style.transform = 'scale(1)';
+                typingBtn.textContent = '🎤';
+            }
+            if(blankBtn) {
+                blankBtn.style.background = 'linear-gradient(135deg, #FF6B6B, #FF8E53)';
+                blankBtn.style.transform = 'scale(1)';
+                blankBtn.textContent = '🎤';
+            }
+        }
+    </script>
+</body>
+</html>
